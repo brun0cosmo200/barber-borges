@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barber Borges | Agendamento</title>
+    <link rel="stylesheet" href="style-cliente.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="profile-section">
+            <div class="avatar">B</div>
+            <div class="info">
+                <h1>Barber Borges</h1>
+                <span id="status-loja" class="status-badge">Verificando...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+        <section class="services-section">
+            <h3>Escolha seu estilo</h3>
+            <div id="lista-servicos" class="services-grid">
+                <p class="loading-text">Carregando catálogo...</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-agendar" class="modal">
+        <div class="modal-card">
+            <h4 id="servico-titulo">Finalizar Agendamento</h4>
+            <p id="servico-preco-modal"></p>
+            
+            <div class="input-group">
+                <label>Seu Nome</label>
+                <input type="text" id="cliente-nome" placeholder="Digite seu nome">
+            </div>
+            
+            <div class="input-group">
+                <label>Horário desejado</label>
+                <input type="time" id="cliente-hora">
+            </div>
+
+            <div class="modal-actions">
+                <button onclick="enviarAgendamento()" class="btn-confirm">Confirmar Horário</button>
+                <button onclick="fecharModal()" class="btn-close">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAXLRJDBfjZLY6yYiAXLxb_iTg3M7vatmw",
+            authDomain: "barber-borges.firebaseapp.com",
+            databaseURL: "https://barber-borges-default-rtdb.firebaseio.com",
+            projectId: "barber-borges",
+            storageBucket: "barber-borges.firebasestorage.app",
+            messagingSenderId: "702985632859",
+            appId: "1:702985632859:web:6901f71ca9a2e5a21ad37e"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let servicoAtual = "";
+
+        // Status em tempo real
+        database.ref('status_geral').on('value', (snapshot) => {
+            const status = snapshot.val();
+            const el = document.getElementById('status-loja');
+            if (status && status.online) {
+                el.innerText = "● Aberto Agora";
+                el.className = "status-badge online";
+            } else {
+                el.innerText = "○ Fechado no momento";
+                el.className = "status-badge offline";
+            }
+        });
+
+        // Lista de Serviços Real
+        database.ref('servicos').on('value', (snapshot) => {
+            const servicos = snapshot.val();
+            const container = document.getElementById('lista-servicos');
+            
+            if (!servicos) {
+                container.innerHTML = "<p>Nenhum serviço disponível.</p>";
+                return;
+            }
+
+            let html = "";
+            for (let id in servicos) {
+                const s = servicos[id];
+                html += `
+                    <div class="card-servico" onclick="abrirModal('${s.nome}', '${s.preco}')">
+                        <div class="img-box" style="background-image: url('${s.img || 'https://via.placeholder.com/150'}')"></div>
+                        <div class="card-info">
+                            <h4>${s.nome}</h4>
+                            <span class="price">${s.preco}</span>
+                        </div>
+                        <button class="btn-add">+</button>
+                    </div>`;
+            }
+            container.innerHTML = html;
+        });
+
+        function abrirModal(nome, preco) {
+            servicoAtual = nome;
+            document.getElementById('servico-titulo').innerText = nome;
+            document.getElementById('servico-preco-modal').innerText = preco;
+            document.getElementById('modal-agendar').style.display = "flex";
+        }
+
+        function fecharModal() {
+            document.getElementById('modal-agendar').style.display = "none";
+        }
+
+        function enviarAgendamento() {
+            const nome = document.getElementById('cliente-nome').value;
+            const hora = document.getElementById('cliente-hora').value;
+
+            if (nome && hora) {
+                database.ref('agendamentos').push({
+                    cliente: nome,
+                    servico: servicoAtual,
+                    hora: hora,
+                    data: new Date().toLocaleDateString('pt-BR')
+                });
+                alert("Agendamento enviado! Aguardamos você.");
+                fecharModal();
+            } else {
+                alert("Por favor, preencha nome e horário.");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin | Barber Borges</title>
+    <link rel="stylesheet" href="style-barbeiro.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+</head>
+<body>
+
+    <audio id="notificacao-som" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3" preload="auto"></audio>
+
+    <aside class="sidebar">
+        <h2>B.<span>BORGES</span></h2>
+        <nav>
+            <a href="#" class="active">📅 Agenda</a>
+            <a href="index.html" class="logout">Sair</a>
+        </nav>
+    </aside>
+
+    <main class="admin-content">
+        <header class="admin-header">
+            <div>
+                <h1 id="welcome-msg">Carregando...</h1>
+                <p id="status-label">Status: <span style="color:#ff4444">Offline</span></p>
+            </div>
+            <button id="shop-status" class="btn-off" onclick="toggleStatus()">Ficar Online</button>
+        </header>
+
+        <section class="section-container">
+            <h3>🔔 Agendamentos em Tempo Real</h3>
+            <div id="lista-agendamentos-real" class="agendamentos-list">
+                <p>Aguardando conexão...</p>
+            </div>
+        </section>
+
+        <section class="section-container">
+            <h3>🚀 Postar Serviço</h3>
+            <div class="form-postar">
+                <input type="text" id="servico-nome" placeholder="Nome do Corte">
+                <input type="text" id="servico-preco" placeholder="Preço (Ex: R$ 40,00)">
+                <input type="text" id="servico-img" placeholder="Link da Foto">
+                <button onclick="salvarServico()" class="btn-azul">Publicar</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAXLRJDBfjZLY6yYiAXLxb_iTg3M7vatmw",
+            authDomain: "barber-borges.firebaseapp.com",
+            databaseURL: "https://barber-borges-default-rtdb.firebaseio.com",
+            projectId: "barber-borges",
+            storageBucket: "barber-borges.firebasestorage.app",
+            messagingSenderId: "702985632859",
+            appId: "1:702985632859:web:6901f71ca9a2e5a21ad37e"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let nomeBarbeiro = localStorage.getItem('barbeiroNome') || prompt("Seu nome profissional:");
+        localStorage.setItem('barbeiroNome', nomeBarbeiro);
+        document.getElementById('welcome-msg').innerText = `Painel de ${nomeBarbeiro}`;
+
+        function toggleStatus() {
+            const btn = document.getElementById('shop-status');
+            const label = document.getElementById('status-label');
+            if (btn.innerText === "Ficar Online") {
+                btn.innerText = "Ficar Offline"; btn.className = "btn-on";
+                label.innerHTML = 'Status: <span style="color:#00ff88">Online</span>';
+                database.ref('status_geral').set({ online: true, barbeiro: nomeBarbeiro });
+            } else {
+                btn.innerText = "Ficar Online"; btn.className = "btn-off";
+                label.innerHTML = 'Status: <span style="color:#ff4444">Offline</span>';
+                database.ref('status_geral').remove();
+            }
+        }
+
+        function salvarServico() {
+            const n = document.getElementById('servico-nome').value;
+            const p = document.getElementById('servico-preco').value;
+            const i = document.getElementById('servico-img').value;
+            if (n && p) {
+                database.ref('servicos').push({ nome: n, preco: p, img: i });
+                alert("Serviço postado!");
+            }
+        }
+
+        let totalAntigo = 0;
+        database.ref('agendamentos').on('value', (snapshot) => {
+            const dados = snapshot.val();
+            const lista = document.getElementById('lista-agendamentos-real');
+            if (!dados) { lista.innerHTML = "<p>Nenhum agendamento.</p>"; totalAntigo = 0; return; }
+            
+            const totalAtual = Object.keys(dados).length;
+            if (totalAtual > totalAntigo && totalAntigo !== 0) document.getElementById('notificacao-som').play();
+            totalAntigo = totalAtual;
+
+            let html = "";
+            for (let id in dados) {
+                html += `<div class="card-agendamento">
+                    <strong>${dados[id].cliente}</strong> - ${dados[id].servico} (${dados[id].hora})
+                    <button onclick="database.ref('agendamentos/${id}').remove()">✓</button>
+                </div>`;
+            }
+            lista.innerHTML = html;
+        });
+    </script>
+</body>
+</html>

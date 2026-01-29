@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Barber Borges</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-container">
+        <header>
+            <h1>BARBER <span>BORGES</span></h1>
+            <p>Seu estilo, sua agenda.</p>
+        </header>
+
+        <form>
+            <div class="user-type">
+                <input type="radio" id="cliente" name="tipo" checked>
+                <label for="cliente">Sou Cliente</label>
+
+                <input type="radio" id="barbeiro" name="tipo">
+                <label for="barbeiro">Sou Barbeiro</label>
+            </div>
+
+            <div class="input-group">
+                <label>E-mail ou Telefone</label>
+                <input type="text" placeholder="Digite seu acesso">
+            </div>
+
+            <div class="input-group">
+                <label>Senha</label>
+                <input type="password" placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn-login">Entrar</button>
+            
+            <div class="footer-links">
+                <a href="#">Esqueci minha senha</a>
+                <a href="#">Criar conta nova</a>
+            </div>
+        </form>
+    </div>
+    <script>
+    const loginForm = document.querySelector('form');
+
+    loginForm.addEventListener('submit', function(event) {
+        event.preventDefault(); // Impede a página de recarregar
+
+        // Pega qual opção está marcada
+        const souBarbeiro = document.getElementById('barbeiro').checked;
+
+        if (souBarbeiro) {
+            // Se for barbeiro, manda para o painel
+            window.location.href = "painel-barbeiro.html";
+        } else {
+            // Se for cliente, manda para o agendamento
+            window.location.href = "agendamento-cliente.html";
+        }
+    });
+</script>
+</body>
+</html>
